@@ -36,7 +36,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
+	slog.SetDefault(slog.New(httpapi.NewContextHandler(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))))
 
 	// Wiring goes from the outside in: outbound adapter -> use case -> inbound adapter.
 	store := memory.NewKeyStore(map[string]domain.Client{

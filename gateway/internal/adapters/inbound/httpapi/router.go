@@ -9,5 +9,5 @@ func NewRouter(auth Authenticator) http.Handler {
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.HandleFunc("GET /version", handleVersion)
 	mux.Handle("GET /v1/ping", requireAPIKey(auth, http.HandlerFunc(handlePing)))
-	return mux
+	return withRequestID(logRequests(recoverPanics(mux)))
 }
