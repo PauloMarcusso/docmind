@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"time"
 )
 
@@ -14,6 +15,8 @@ const (
 	envAPIKey          = "GATEWAY_API_KEY"
 	envLogLevel        = "GATEWAY_LOG_LEVEL"
 	envShutdownTimeout = "GATEWAY_SHUTDOWN_TIMEOUT"
+	envRAGAPIURL       = "GATEWAY_RAG_API_URL"
+	envUpstreamTimeout = "GATEWAY_UPSTREAM_TIMEOUT"
 )
 
 // Defaults used when an optional variable is empty.
@@ -22,6 +25,8 @@ const (
 	defaultAddr            = ":8080"
 	defaultLogLevel        = "info"
 	defaultShutdownTimeout = "10s"
+	defaultRAGAPIURL       = "http://localhost:8000"
+	defaultUpstreamTimeout = "30s"
 )
 
 // config holds every setting the gateway reads from the environment.
@@ -30,6 +35,8 @@ type config struct {
 	APIKey          string
 	LogLevel        slog.Level
 	ShutdownTimeout time.Duration
+	RAGAPIURL       *url.URL
+	UpstreamTimeout time.Duration
 }
 
 // loadConfig reads the settings through getenv, applies defaults and validates them.
@@ -51,6 +58,28 @@ func loadConfig(getenv func(string) string) (config, error) {
 	level := valueOr(getenv(envLogLevel), defaultLogLevel)
 	if err := cfg.LogLevel.UnmarshalText([]byte(level)); err != nil {
 		errs = append(errs, fmt.Errorf("%s: %w", envLogLevel, err))
+	}
+
+	ragURL, err := url.Parse(valueOr(getenv(envRAGAPIURL), defaultRAGAPIURL))
+	switch {
+	case err != nil:
+		errs = append(errs, fmt.Errorf("%s: %w", envRAGAPIURL, err))
+	case ragURL.Scheme != "http" && ragURL.Scheme != "https":
+		errs = append(errs, fmt.Errorf("%s must use http or https, got %q", envRAGAPIURL, ragURL.Scheme))
+	case ragURL.Host == "":
+		errs = append(errs, fmt.Errorf("%s must include a host", envRAGAPIURL))
+	default:
+		cfg.RAGAPIURL = ragURL
+	}
+
+	upstreamTimeout, err := time.ParseDuration(valueOr(getenv(envUpstreamTimeout), defaultUpstreamTimeout))
+	switch {
+	case err != nil:
+		errs = append(errs, fmt.Errorf("%s: %w", envUpstreamTimeout, err))
+	case upstreamTimeout <= 0:
+		errs = append(errs, fmt.Errorf("%s must be positive, got %s", envUpstreamTimeout, upstreamTimeout))
+	default:
+		cfg.UpstreamTimeout = upstreamTimeout
 	}
 
 	timeout, err := time.ParseDuration(valueOr(getenv(envShutdownTimeout), defaultShutdownTimeout))

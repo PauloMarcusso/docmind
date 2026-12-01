@@ -26,6 +26,12 @@ func (f fakeAuth) Authenticate(ctx context.Context, key string) (domain.Client, 
 	return domain.Client{ID: "dev"}, nil
 }
 
+// fakeRAG stands in for the proxy. 418 is a status no real route returns, so
+// getting it proves the request was forwarded and not answered by the gateway.
+var fakeRAG = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusTeapot)
+})
+
 // TestRouter checks status, body and content type of every route,
 // including the 500 path that guards against a missing return in the middleware.
 func TestRouter(t *testing.T) {
@@ -79,8 +85,14 @@ func TestRouter(t *testing.T) {
 		{
 			name:       "wrong method is 405",
 			method:     http.MethodPost,
-			path:       "/v1/ping",
+			path:       "/healthz",
 			wantStatus: http.StatusMethodNotAllowed,
+		},
+		{
+			name:       "other /v1 routes are forwarded to rag",
+			method:     http.MethodPost,
+			path:       "/v1/ask",
+			wantStatus: http.StatusTeapot,
 		},
 		{
 			name:       "unknown route is 404",
@@ -92,7 +104,7 @@ func TestRouter(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := httpapi.NewRouter(fakeAuth{err: tc.authErr})
+			router := httpapi.NewRouter(fakeAuth{err: tc.authErr}, fakeRAG)
 			req := httptest.NewRequest(tc.method, tc.path, nil)
 			rec := httptest.NewRecorder()
 
