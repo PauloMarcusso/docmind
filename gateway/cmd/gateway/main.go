@@ -42,8 +42,10 @@ func run(ctx context.Context, getenv func(string) string) error {
 	store := memory.NewKeyStore(map[string]domain.Client{
 		cfg.APIKey: {ID: "dev"},
 	})
+
 	auth := app.NewAuthenticator(store)
-	router := httpapi.NewRouter(auth)
+	proxy := httpapi.NewProxy(cfg.RAGAPIURL, cfg.UpstreamTimeout)
+	router := httpapi.NewRouter(auth, proxy)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
@@ -62,7 +64,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 		}
 	}()
 
-	slog.Info("gateway listening", "addr", cfg.Addr)
+	slog.Info("gateway listening", "addr", cfg.Addr, "upstream", cfg.RAGAPIURL.String())
 	select {
 	case err := <-errCh:
 		return fmt.Errorf("serve: %w", err)

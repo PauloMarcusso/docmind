@@ -35,3 +35,8 @@ func logRequests(next http.Handler) http.Handler {
 			"duration_ms", time.Since(start).Milliseconds())
 	})
 }
+
+// Unwrap lets http.ResponseController reach the real writer (needed for Flush).
+func (s *statusRecorder) Unwrap() http.ResponseWriter {
+	return s.ResponseWriter
+}
