@@ -46,7 +46,7 @@ func run(ctx context.Context, getenv func(string) string) error {
 	auth := app.NewAuthenticator(store)
 	limiter := memory.NewRateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst)
 	proxy := httpapi.NewProxy(cfg.RAGAPIURL, cfg.UpstreamTimeout)
-	router := httpapi.NewRouter(auth, limiter, proxy)
+	router := httpapi.NewRouter(auth, limiter, proxy, cfg.MaxInFlight)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,

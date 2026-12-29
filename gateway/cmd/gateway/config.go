@@ -19,7 +19,8 @@ const (
 	envRAGAPIURL       = "GATEWAY_RAG_API_URL"
 	envUpstreamTimeout = "GATEWAY_UPSTREAM_TIMEOUT"
 	envRateLimitRPS    = "GATEWAY_RATE_LIMIT_RPS"
-	envRateLimitBurst  = "GATEWAY_RATE_LIMIT_BURST" // default "10"
+	envRateLimitBurst  = "GATEWAY_RATE_LIMIT_BURST"
+	envMaxInFlight     = "GATEWAY_MAX_IN_FLIGHT"
 )
 
 // Defaults used when an optional variable is empty.
@@ -30,8 +31,9 @@ const (
 	defaultShutdownTimeout = "10s"
 	defaultRAGAPIURL       = "http://localhost:8000"
 	defaultUpstreamTimeout = "30s"
-	defaultRateLimitRPS    = "5s"
-	defaultRateLimitBurst  = "10s"
+	defaultRateLimitRPS    = "5"
+	defaultRateLimitBurst  = "10"
+	defaultMaxInFlight     = "100"
 )
 
 // config holds every setting the gateway reads from the environment.
@@ -44,6 +46,7 @@ type config struct {
 	UpstreamTimeout time.Duration
 	RateLimitRPS    float64
 	RateLimitBurst  int
+	MaxInFlight     int
 }
 
 // loadConfig reads the settings through getenv, applies defaults and validates them.
@@ -117,6 +120,16 @@ func loadConfig(getenv func(string) string) (config, error) {
 		errs = append(errs, fmt.Errorf("%s must be positive, got %d", envRateLimitBurst, rateLimitBurst))
 	default:
 		cfg.RateLimitBurst = rateLimitBurst
+	}
+
+	maxInFlight, err := strconv.Atoi(valueOr(getenv(envMaxInFlight), defaultMaxInFlight))
+	switch {
+	case err != nil:
+		errs = append(errs, fmt.Errorf("%s: %w", envMaxInFlight, err))
+	case maxInFlight <= 0:
+		errs = append(errs, fmt.Errorf("%s must be positive, got %d", envMaxInFlight, maxInFlight))
+	default:
+		cfg.MaxInFlight = maxInFlight
 	}
 
 	// Join only after every setting was checked.
