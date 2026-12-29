@@ -44,8 +44,9 @@ func run(ctx context.Context, getenv func(string) string) error {
 	})
 
 	auth := app.NewAuthenticator(store)
+	limiter := memory.NewRateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst)
 	proxy := httpapi.NewProxy(cfg.RAGAPIURL, cfg.UpstreamTimeout)
-	router := httpapi.NewRouter(auth, proxy)
+	router := httpapi.NewRouter(auth, limiter, proxy)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
@@ -55,6 +56,8 @@ func run(ctx context.Context, getenv func(string) string) error {
 
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	go limiter.Cleanup(ctx, time.Minute, 10*time.Minute)
 
 	// The buffer lets the goroutine send and exit even if nobody reads errCh anymore.
 	errCh := make(chan error, 1)
