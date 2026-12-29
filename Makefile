@@ -1,4 +1,4 @@
-.PHONY: check fmt vet test run
+.PHONY: check fmt vet test run fakerag
 
 GATEWAY_DIR := gateway
 
@@ -19,3 +19,7 @@ test:
 
 run:
 	cd $(GATEWAY_DIR) && go run ./cmd/gateway
+
+# fakerag runs the development stand-in for rag-api on :8000.
+fakerag:
+	cd $(GATEWAY_DIR) && go run ./cmd/fakerag

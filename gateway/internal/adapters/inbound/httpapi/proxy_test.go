@@ -20,7 +20,7 @@ func newGateway(t *testing.T, upstreamURL string, timeout time.Duration) http.Ha
 	if err != nil {
 		t.Fatalf("parse upstream url: %v", err)
 	}
-	return httpapi.NewRouter(fakeAuth{}, allowAll{}, httpapi.NewProxy(target, timeout))
+	return httpapi.NewRouter(fakeAuth{}, allowAll{}, httpapi.NewProxy(target, timeout), 10)
 }
 
 // TestProxyForwardsRequest checks that the request reaches the upstream with the

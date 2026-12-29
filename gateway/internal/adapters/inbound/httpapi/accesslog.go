@@ -27,12 +27,16 @@ func logRequests(next http.Handler) http.Handler {
 			ResponseWriter: w,
 			status:         http.StatusOK,
 		}
+		// Deferred because the proxy panics with http.ErrAbortHandler when a
+		// stream is cut, and that request must be logged too.
+		defer func() {
+			slog.InfoContext(r.Context(), "http request",
+				"method", r.Method,
+				"path", r.URL.Path,
+				"status", rec.status,
+				"duration_ms", time.Since(start).Milliseconds())
+		}()
 		next.ServeHTTP(rec, r)
-		slog.InfoContext(r.Context(), "http request",
-			"method", r.Method,
-			"path", r.URL.Path,
-			"status", rec.status,
-			"duration_ms", time.Since(start).Milliseconds())
 	})
 }
 

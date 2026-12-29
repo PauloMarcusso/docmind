@@ -109,7 +109,7 @@ func TestRouter(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := httpapi.NewRouter(fakeAuth{err: tc.authErr}, allowAll{}, fakeRAG)
+			router := httpapi.NewRouter(fakeAuth{err: tc.authErr}, allowAll{}, fakeRAG, 10)
 			req := httptest.NewRequest(tc.method, tc.path, nil)
 			rec := httptest.NewRecorder()
 
