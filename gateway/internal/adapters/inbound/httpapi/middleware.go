@@ -18,6 +18,9 @@ type Authenticator interface {
 	Authenticate(ctx context.Context, key string) (domain.Client, error)
 }
 
+// clientKey is the context key for the authenticated client.
+type clientKey struct{}
+
 type errorResponse struct {
 	Error string `json:"error"`
 }
@@ -26,7 +29,7 @@ type errorResponse struct {
 // Unknown keys get 401; any other failure gets 500 without leaking details
 func requireAPIKey(auth Authenticator, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, err := auth.Authenticate(r.Context(), r.Header.Get(apiKeyHeader))
+		client, err := auth.Authenticate(r.Context(), r.Header.Get(apiKeyHeader))
 		if errors.Is(err, domain.ErrUnauthorized) {
 			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "unauthorized"})
 			return
@@ -36,6 +39,16 @@ func requireAPIKey(auth Authenticator, next http.Handler) http.Handler {
 			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal error"})
 			return
 		}
-		next.ServeHTTP(w, r)
+		ctx := context.WithValue(r.Context(), clientKey{}, client)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// clientFrom returns the authenticated client stored in ctx by requireAPIKey
+func clientFrom(ctx context.Context) (domain.Client, bool) {
+	client, ok := ctx.Value(clientKey{}).(domain.Client)
+	if !ok {
+		return client, false
+	}
+	return client, ok
 }

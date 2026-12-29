@@ -32,6 +32,11 @@ var fakeRAG = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusTeapot)
 })
 
+// allowAll is a Limiter that never limits.
+type allowAll struct{}
+
+func (allowAll) Allow(ctx context.Context, key string) (bool, error) { return true, nil }
+
 // TestRouter checks status, body and content type of every route,
 // including the 500 path that guards against a missing return in the middleware.
 func TestRouter(t *testing.T) {
@@ -104,7 +109,7 @@ func TestRouter(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			router := httpapi.NewRouter(fakeAuth{err: tc.authErr}, fakeRAG)
+			router := httpapi.NewRouter(fakeAuth{err: tc.authErr}, allowAll{}, fakeRAG)
 			req := httptest.NewRequest(tc.method, tc.path, nil)
 			rec := httptest.NewRecorder()
 

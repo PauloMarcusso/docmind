@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -17,6 +18,8 @@ const (
 	envShutdownTimeout = "GATEWAY_SHUTDOWN_TIMEOUT"
 	envRAGAPIURL       = "GATEWAY_RAG_API_URL"
 	envUpstreamTimeout = "GATEWAY_UPSTREAM_TIMEOUT"
+	envRateLimitRPS    = "GATEWAY_RATE_LIMIT_RPS"
+	envRateLimitBurst  = "GATEWAY_RATE_LIMIT_BURST" // default "10"
 )
 
 // Defaults used when an optional variable is empty.
@@ -27,6 +30,8 @@ const (
 	defaultShutdownTimeout = "10s"
 	defaultRAGAPIURL       = "http://localhost:8000"
 	defaultUpstreamTimeout = "30s"
+	defaultRateLimitRPS    = "5s"
+	defaultRateLimitBurst  = "10s"
 )
 
 // config holds every setting the gateway reads from the environment.
@@ -37,6 +42,8 @@ type config struct {
 	ShutdownTimeout time.Duration
 	RAGAPIURL       *url.URL
 	UpstreamTimeout time.Duration
+	RateLimitRPS    float64
+	RateLimitBurst  int
 }
 
 // loadConfig reads the settings through getenv, applies defaults and validates them.
@@ -92,11 +99,31 @@ func loadConfig(getenv func(string) string) (config, error) {
 		cfg.ShutdownTimeout = timeout
 	}
 
+	rateLimitRPS, err := strconv.ParseFloat(valueOr(getenv(envRateLimitRPS), defaultRateLimitRPS), 64)
+	switch {
+	case err != nil:
+		errs = append(errs, fmt.Errorf("%s: %w", envRateLimitRPS, err))
+	case !(rateLimitRPS > 0): // also rejects "NaN", which ParseFloat accepts
+		errs = append(errs, fmt.Errorf("%s must be positive, got %v", envRateLimitRPS, rateLimitRPS))
+	default:
+		cfg.RateLimitRPS = rateLimitRPS
+	}
+
+	rateLimitBurst, err := strconv.Atoi(valueOr(getenv(envRateLimitBurst), defaultRateLimitBurst))
+	switch {
+	case err != nil:
+		errs = append(errs, fmt.Errorf("%s: %w", envRateLimitBurst, err))
+	case rateLimitBurst <= 0:
+		errs = append(errs, fmt.Errorf("%s must be positive, got %d", envRateLimitBurst, rateLimitBurst))
+	default:
+		cfg.RateLimitBurst = rateLimitBurst
+	}
+
+	// Join only after every setting was checked.
 	if err := errors.Join(errs...); err != nil {
 		return config{}, err
 	}
 	return cfg, nil
-
 }
 
 // valueOr returns value, or fallback when value is empty.
