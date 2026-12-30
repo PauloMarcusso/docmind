@@ -75,7 +75,7 @@ func TestAuthenticate(t *testing.T) {
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("error: got %v, want %v", err, tc.wantErr)
 			}
-			if tc.wantErr != domain.ErrUnauthorized && errors.Is(err, domain.ErrUnauthorized) {
+			if !errors.Is(tc.wantErr, domain.ErrUnauthorized) && errors.Is(err, domain.ErrUnauthorized) {
 				t.Fatalf("error: got %v, must not be ErrUnauthorized", err)
 			}
 			if client.ID != tc.wantID {

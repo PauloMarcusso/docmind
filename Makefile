@@ -1,4 +1,4 @@
-.PHONY: check fmt vet test run fakerag
+.PHONY: check fmt vet test run lint docker fakerag
 
 GATEWAY_DIR := gateway
 
@@ -19,6 +19,12 @@ test:
 
 run:
 	cd $(GATEWAY_DIR) && go run ./cmd/gateway
+
+lint:
+	cd $(GATEWAY_DIR) && golangci-lint run
+
+docker:
+	docker build -t docmind-gateway:dev $(GATEWAY_DIR)
 
 # fakerag runs the development stand-in for rag-api on :8000.
 fakerag:

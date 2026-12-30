@@ -34,7 +34,9 @@ func TestProxyForwardsRequest(t *testing.T) {
 		received <- r.Clone(r.Context())
 		w.Header().Set("X-Upstream", "yes")
 		w.WriteHeader(http.StatusCreated)
-		fmt.Fprint(w, "from upstream")
+		if _, err := fmt.Fprint(w, "from upstream"); err != nil {
+			t.Errorf("write upstream response: %v", err)
+		}
 	}))
 	defer upstream.Close()
 

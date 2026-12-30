@@ -76,7 +76,7 @@ func (l *RateLimiter) Cleanup(ctx context.Context, every, idle time.Duration) {
 
 }
 
-// removeIdle deletes the buckets unused for longer than idle. It is a separete
+// removeIdle deletes the buckets unused for longer than idle. It is a separate
 // method so that defer releases the lock at the end of each pass
 func (l *RateLimiter) removeIdle(idle time.Duration) {
 	l.mu.Lock()
