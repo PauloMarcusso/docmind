@@ -1,0 +1,41 @@
+version: "2"
+
+linters:
+  # "standard" = errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    - depguard     # enforces the hexagonal dependency rule
+    - errorlint    # %w instead of %v, errors.Is/As instead of ==
+    - gosec        # security (e.g. G112: http.Server without ReadHeaderTimeout)
+    - misspell     # typos in comments and strings
+    - predeclared  # shadowing builtins such as max, min, len
+
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          deny:
+            - pkg: "github.com/PauloMarcusso/docmind/gateway/internal/app"
+              desc: "domain must not import app"
+            - pkg: "github.com/PauloMarcusso/docmind/gateway/internal/adapters"
+              desc: "domain must not import adapters"
+            - pkg: "net/http"
+              desc: "HTTP is an adapter concern"
+        app:
+          files: ["**/internal/app/**"]
+          deny:
+            - pkg: "github.com/PauloMarcusso/docmind/gateway/internal/adapters"
+              desc: "app must not import adapters"
+            - pkg: "net/http"
+              desc: "HTTP is an adapter concern"
+        inbound:
+          files: ["**/internal/adapters/inbound/**"]
+          deny:
+            - pkg: "github.com/PauloMarcusso/docmind/gateway/internal/adapters/outbound"
+              desc: "inbound adapters must not import outbound adapters"
+        outbound:
+          files: ["**/internal/adapters/outbound/**"]
+          deny:
+            - pkg: "github.com/PauloMarcusso/docmind/gateway/internal/adapters/inbound"
+              desc: "outbound adapters must not import inbound adapters"

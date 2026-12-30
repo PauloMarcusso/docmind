@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -16,7 +17,7 @@ func recoverPanics(next http.Handler) http.Handler {
 				return
 			}
 
-			if v == http.ErrAbortHandler {
+			if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 				panic(v)
 			}
 			slog.ErrorContext(r.Context(), "panic recovered", "panic", v, "stack", string(debug.Stack()))

@@ -26,7 +26,12 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/ask", handleAsk)
 	slog.Info("fakerag listening", "addr", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	srv := http.Server{
+		Addr:              addr,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	log.Fatal(srv.ListenAndServe())
 }
 
 // handleAsk streams answer one word per SSE event every 200ms and stops as

@@ -11,7 +11,7 @@ cloud, SQL + NoSQL, observability, CI/CD).
 |------------------|----------|-------------------------------------------|
 | `gateway/`       | Go       | Edge: API key auth, rate limit, reverse proxy, SSE streaming |
 | `rag-api/`       | Python   | FastAPI + LangGraph: retrieval, reranking, generation        |
-| `ingest-worker/` | Python   | Async PDF extraction, chunking, embeddings                   |
+| `ingest-worker/` | Java     | Spring Boot: PDF extraction, chunking, embeddings            |
 
 Data: Postgres + pgvector (documents, vectors, hybrid search), MongoDB or
 DynamoDB (chat history). Queue: Redis Streams locally, SQS on AWS.
@@ -42,10 +42,10 @@ Go-specific rules:
 
 ## Teaching mode (important)
 
-The user is learning, mainly Go. Unless they say otherwise:
+The user is learning Go and Python, and already knows Java/Spring. Unless they say otherwise:
 - **The user writes the code.** Do not hand over finished feature code. Explain the concept, give the contract (names, signatures, expected behavior), let them implement, then review what they send. Scaffolding (directories, `go.mod`, config) is fine to create.
 - Explain in **Brazilian Portuguese**, short but very didactic, like a class: goal -> concept -> code -> why each part exists -> best practice -> exercise -> how to test.
-- Always say *why* a piece of code or a practice exists, and compare with Python when it helps.
+- Always say *why* a piece of code or a practice exists, and compare with Java/Spring when it helps.
 - Code, comments, commit messages, ADRs and READMEs are written in **English**.
 - Teach each best practice at the moment it is first used.
 - When an approach is not idiomatic Go, say so and show the idiomatic one.
@@ -60,11 +60,12 @@ The user is learning, mainly Go. Unless they say otherwise:
 
 ## Roadmap
 
-1. Gateway in Go (hexagonal): HTTP server, config + `slog`, graceful shutdown, tests, middlewares, reverse proxy with timeouts, API key auth + rate limit, SSE streaming, multi-stage Dockerfile.
-2. RAG core in Python: FastAPI, pgvector, Docker Compose.
-3. Distributed: queue, ingest worker, chat history in NoSQL.
-4. Quality: LangGraph agent, RAG evaluation, intent classifier (scikit-learn), A/B test of retrieval strategies, OpenTelemetry + Langfuse.
-5. Production: Kubernetes manifests, GitHub Actions CI/CD, AWS deploy (optionally Terraform).
+1. Gateway in Go (hexagonal): HTTP server, config + `slog`, graceful shutdown, tests, middlewares, reverse proxy with timeouts, API key auth + rate limit, SSE streaming, multi-stage Dockerfile, lint, CI.
+2. Working RAG: `rag-api` in Python (FastAPI), Postgres + pgvector, Docker Compose, `ingest-worker` in Java run from the command line, cited answers.
+3. Measured quality: RAG evaluation first, then hybrid search + reranking.
+4. Distributed: upload + queue, retries and idempotency, chat history in NoSQL.
+5. Production: OpenTelemetry + Langfuse, AWS deploy with Terraform (ECS Fargate), CD with GitHub Actions.
+6. Extras: LangGraph agent, intent classifier (scikit-learn), A/B test of retrieval strategies, Kubernetes manifests.
 
 ## Resuming a session
 
