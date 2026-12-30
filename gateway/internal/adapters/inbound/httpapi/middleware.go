@@ -10,7 +10,7 @@ import (
 )
 
 // apiKeyHeader is the request header that carries the client's API key.
-const apiKeyHeader = "X-API-Key"
+const apiKeyHeader = "X-API-Key" //nolint:gosec // G101 false positive: a header name, not a credential
 
 // Authenticator is the port the HTTP adapter needs from the core.
 // It is declared here, by its consumer, and satisfied by *app.Authenticator.
